@@ -1,0 +1,5 @@
+{
+  "name": "ReelBook",
+  "description": "E-reader with on-demand AI media generation using Google Gemini and Veo.",
+  "requestFramePermissions": []
+}
