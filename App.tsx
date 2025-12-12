@@ -4,6 +4,7 @@ import Sidebar from './components/Sidebar';
 import Reader from './components/Reader';
 import Toolbar from './components/Toolbar';
 import GeneratedContentOverlay from './components/GeneratedContentOverlay';
+import LandingPage from './components/LandingPage';
 import { books as demoBooks } from './data/books';
 import { Book, AIContentType, GeneratedMedia, CharacterPortrait } from './types';
 import * as GeminiService from './services/gemini';
@@ -11,7 +12,10 @@ import * as StorageService from './services/storage';
 import * as PdfService from './services/pdf';
 
 const App: React.FC = () => {
-  // State
+  // Navigation State
+  const [showLanding, setShowLanding] = useState(true);
+
+  // App State
   const [library, setLibrary] = useState<Book[]>(demoBooks);
   const [currentBook, setCurrentBook] = useState<Book>(demoBooks[0]);
   const [currentPage, setCurrentPage] = useState(0);
@@ -195,8 +199,12 @@ const App: React.FC = () => {
     }
   };
 
+  if (showLanding) {
+    return <LandingPage onEnter={() => setShowLanding(false)} />;
+  }
+
   return (
-    <div className="flex h-screen w-full bg-stone-50 overflow-hidden">
+    <div className="flex h-screen w-full bg-stone-50 overflow-hidden animate-in fade-in duration-500">
       {/* Sidebar */}
       <Sidebar 
         books={library}

@@ -153,27 +153,33 @@ export const generatePageVideo = async (pageText: string, genre: string): Promis
     const videoUri = operation.response?.generatedVideos?.[0]?.video?.uri;
     if (!videoUri) throw new Error('No video URI returned');
     
-    // Fetch bytes
-    // We must ensure we get a valid response
-    const videoRes = await fetch(`${videoUri}&key=${process.env.API_KEY}`);
-    
-    if (!videoRes.ok) {
-        throw new Error(`Failed to download video: ${videoRes.status} ${videoRes.statusText}`);
-    }
+    const videoUrlWithKey = `${videoUri}&key=${process.env.API_KEY}`;
 
-    const blob = await videoRes.blob();
-    
-    // CRITICAL: Explicitly set the MIME type to video/mp4.
-    // Otherwise, it might be application/octet-stream which browsers won't play.
-    const mp4Blob = new Blob([blob], { type: 'video/mp4' });
-    
-    // Convert Blob to Base64 Data URL for persistent storage compatibility
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(mp4Blob);
-    });
+    try {
+        // Attempt to fetch the blob to create a stable, cacheable local URL.
+        // This is preferred so we can store it in IndexedDB.
+        const videoRes = await fetch(videoUrlWithKey);
+        
+        if (!videoRes.ok) {
+            throw new Error(`Download status: ${videoRes.status}`);
+        }
+
+        const blob = await videoRes.blob();
+        const mp4Blob = new Blob([blob], { type: 'video/mp4' });
+        
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(mp4Blob);
+        });
+    } catch (downloadError) {
+        console.warn("Could not download video blob (likely CORS). Falling back to direct URL stream.", downloadError);
+        // Fallback: Return the direct URL. 
+        // Note: This URL might expire, but it will allow playback in the current session.
+        // <video> tags can often play cross-origin resources that fetch() cannot read.
+        return videoUrlWithKey;
+    }
 
   } catch (error) {
     console.error('Video generation error:', error);
