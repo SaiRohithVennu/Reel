@@ -73,7 +73,9 @@ const GeneratedContentOverlay: React.FC<OverlayProps> = ({
                     controls 
                     autoPlay 
                     loop 
+                    playsInline
                     className="w-full h-full"
+                    onError={(e) => console.error("Video playback error:", e)}
                   />
                </div>
                <p className="text-sm text-center text-gray-400">Generated with Veo</p>

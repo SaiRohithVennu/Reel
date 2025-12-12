@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type, SchemaType } from '@google/genai';
+import { GoogleGenAI, Type } from '@google/genai';
 
 // Initialize the client.
 // Note: For Veo, we will need to handle the key selection flow dynamically if required,
@@ -124,6 +124,7 @@ export const generatePageVideo = async (pageText: string, genre: string): Promis
      }
   }
 
+  // Create new instance to pick up potentially new key
   const aiVideo = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
   try {
@@ -145,19 +146,33 @@ export const generatePageVideo = async (pageText: string, genre: string): Promis
       operation = await aiVideo.operations.getVideosOperation({operation: operation});
     }
 
+    if (operation.error) {
+       throw new Error(`Video generation failed: ${operation.error.message}`);
+    }
+
     const videoUri = operation.response?.generatedVideos?.[0]?.video?.uri;
     if (!videoUri) throw new Error('No video URI returned');
     
     // Fetch bytes
+    // We must ensure we get a valid response
     const videoRes = await fetch(`${videoUri}&key=${process.env.API_KEY}`);
+    
+    if (!videoRes.ok) {
+        throw new Error(`Failed to download video: ${videoRes.status} ${videoRes.statusText}`);
+    }
+
     const blob = await videoRes.blob();
+    
+    // CRITICAL: Explicitly set the MIME type to video/mp4.
+    // Otherwise, it might be application/octet-stream which browsers won't play.
+    const mp4Blob = new Blob([blob], { type: 'video/mp4' });
     
     // Convert Blob to Base64 Data URL for persistent storage compatibility
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onloadend = () => resolve(reader.result as string);
         reader.onerror = reject;
-        reader.readAsDataURL(blob);
+        reader.readAsDataURL(mp4Blob);
     });
 
   } catch (error) {
